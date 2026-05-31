@@ -4,9 +4,23 @@ import heapq
 import sys
 import os
 
+# Resolve paths for local files and PyInstaller bundles
+def resource_path(relative_path):
+    try:
+        base_path = sys._MEIPASS
+    except AttributeError:
+        base_path = os.path.abspath(os.path.dirname(__file__))
+    return os.path.join(base_path, relative_path)
+
 # Initialize pygame
 pygame.init()
-pygame.mixer.init()
+
+# Initialize audio safely (some environments may not support audio)
+audio_enabled = True
+try:
+    pygame.mixer.init()
+except pygame.error:
+    audio_enabled = False
 
 # Screen settings
 WIDTH = 800
@@ -29,11 +43,11 @@ GRID = (40, 40, 40)
 RED = (255, 0, 0)
 
 # Load images
-player_img = pygame.image.load("assets/player.png")
-wall_img = pygame.image.load("assets/wall.png")
-treasure_img = pygame.image.load("assets/treasure.png")
-ground_img = pygame.image.load("assets/ground.png")
-monster_img = pygame.image.load("assets/monster.png")
+player_img = pygame.image.load(resource_path("assets/player.png"))
+wall_img = pygame.image.load(resource_path("assets/wall.png"))
+treasure_img = pygame.image.load(resource_path("assets/treasure.png"))
+ground_img = pygame.image.load(resource_path("assets/ground.png"))
+monster_img = pygame.image.load(resource_path("assets/monster.png"))
 
 # Resize images
 player_img = pygame.transform.scale(player_img, (CELL_SIZE, CELL_SIZE))
@@ -43,8 +57,15 @@ ground_img = pygame.transform.scale(ground_img, (CELL_SIZE, CELL_SIZE))
 monster_img = pygame.transform.scale(monster_img, (CELL_SIZE, CELL_SIZE))
 
 # Load sounds
-wall_sound = pygame.mixer.Sound("assets/wall.wav")
-trap_sound = pygame.mixer.Sound("assets/trap.wav")
+wall_sound = None
+trap_sound = None
+if audio_enabled:
+    try:
+        wall_sound = pygame.mixer.Sound(resource_path("assets/wall.wav"))
+        trap_sound = pygame.mixer.Sound(resource_path("assets/trap.wav"))
+    except pygame.error:
+        wall_sound = None
+        trap_sound = None
 
 # Grid values
 EMPTY = 0
@@ -158,7 +179,7 @@ def end_screen(message, color):
             if e.type == pygame.QUIT:
 
                 pygame.quit()
-                exit()
+                sys.exit()
 
             if e.type == pygame.MOUSEBUTTONDOWN:
 
@@ -173,7 +194,7 @@ def end_screen(message, color):
                 if exit_button.collidepoint(mouse_pos):
 
                     pygame.quit()
-                    exit()
+                    sys.exit()
 
 # Heuristic function
 def heuristic(a, b):
@@ -407,9 +428,8 @@ while running:
 
                 # Wall collision
                 if grid[new_x][new_y] == WALL:
-
-                    wall_sound.play()
-
+                    if wall_sound:
+                        wall_sound.play()
                 else:
 
                     player_x = new_x
@@ -417,9 +437,8 @@ while running:
 
                     # Trap collision
                     if grid[player_x][player_y] == TRAP:
-
-                        trap_sound.play()
-
+                        if trap_sound:
+                            trap_sound.play()
                         score -= 10
                         health -= 20
 
@@ -445,9 +464,8 @@ while running:
 
         # Trap hit
         if grid[player_x][player_y] == TRAP:
-
-            trap_sound.play()
-
+            if trap_sound:
+                trap_sound.play()
             score -= 10
             health -= 20
 
